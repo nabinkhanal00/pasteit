@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 380px;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+    .tabs {
+      display: flex;
+      background: #0f3460;
+      border-bottom: 1px solid #1a1a2e;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: #888;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .tab:hover { color: #ccc; }
+    .tab.active { color: #fff; border-bottom-color: #e94560; background: #1a1a2e; }
+    .pane { display: none; padding: 12px; }
+    .pane.active { display: flex; flex-direction: column; gap: 10px; }
+
+    h1 { font-size: 14px; color: #fff; }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      resize: vertical;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #16213e;
+      color: #e0e0e0;
+      min-height: 120px;
+    }
+    textarea:focus { outline: none; border-color: #0f3460; }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row label { font-size: 12px; color: #aaa; min-width: 60px; }
+    input[type="range"] { flex: 1; accent-color: #e94560; }
+    .val { font-size: 12px; color: #e94560; font-weight: 600; min-width: 32px; text-align: right; }
+    input[type="checkbox"] { accent-color: #e94560; }
+    .checkbox-label { font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .sub-row { padding-left: 68px; }
+
+    .btn {
+      padding: 10px;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      transition: background 0.15s;
+      text-align: center;
+    }
+    .btn:hover { background: #ff6b81; }
+    .btn:disabled { background: #555; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; font-weight: 600; border-radius: 4px; }
+    .btn-outline { background: transparent; border: 1px solid #555; color: #aaa; }
+    .btn-outline:hover { border-color: #e94560; color: #e94560; background: transparent; }
+    .btn-danger { background: transparent; border: 1px solid #e94560; color: #e94560; }
+    .btn-danger:hover { background: #e94560; color: #fff; }
+
+    #status { font-size: 12px; min-height: 18px; color: #888; text-align: center; }
+    .hint { font-size: 11px; color: #555; text-align: center; }
+
+    .list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      background: #16213e;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .list-item:hover { background: #0f3460; }
+    .list-item .preview {
+      flex: 1;
+      font-size: 11px;
+      color: #aaa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-item .name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e94560;
+      min-width: 60px;
+      max-width: 100px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-item .time {
+      font-size: 10px;
+      color: #555;
+      min-width: 50px;
+      text-align: right;
+    }
+    .list-empty { font-size: 12px; color: #555; text-align: center; padding: 20px; }
+
+    .snippet-form { display: flex; flex-direction: column; gap: 6px; }
+    .snippet-form input {
+      padding: 7px 9px;
+      border: 1px solid #333;
+      border-radius: 4px;
+      background: #16213e;
+      color: #e0e0e0;
+      font-size: 12px;
+    }
+    .snippet-form input:focus { outline: none; border-color: #0f3460; }
+    .snippet-form .row { gap: 6px; }
+    .snippet-form .row .btn { flex: 1; }
+
+    .actions { display: flex; gap: 4px; }
+    .actions .btn-sm { padding: 3px 7px; font-size: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" data-tab="type">⌨ Type</div>
+  <div class="tab" data-tab="snippets">📋 Snippets</div>
+  <div class="tab" data-tab="history">🕐 History</div>
+</div>
+
+<div class="pane active" id="pane-type">
+  <textarea id="text-input" placeholder="Paste or type text to send to VM console..."></textarea>
+  <div class="row">
+    <label>Speed</label>
+    <input type="range" id="delay" min="5" max="200" value="15">
+    <span class="val" id="delay-value">15ms</span>
+  </div>
+  <div class="row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="line-by-line"> Line-by-line
+    </label>
+  </div>
+  <div class="row sub-row" id="line-delay-row" style="display:none">
+    <label>Line delay</label>
+    <input type="range" id="line-delay" min="100" max="3000" value="500">
+    <span class="val" id="line-delay-value">500ms</span>
+  </div>
+  <button class="btn" id="type-btn">⌨  Type Text</button>
+  <div id="status"></div>
+  <div class="hint">Ctrl+Enter to type · Only types in the focused frame</div>
+</div>
+
+<div class="pane" id="pane-snippets">
+  <div class="snippet-form" id="snippet-form">
+    <input id="snippet-name" placeholder="Snippet name...">
+    <textarea id="snippet-text" placeholder="Snippet content..." rows="3"></textarea>
+    <div class="row">
+      <button class="btn btn-sm btn-outline" id="snippet-cancel" style="display:none">Cancel</button>
+      <button class="btn btn-sm" id="snippet-save">Save Snippet</button>
+    </div>
+  </div>
+  <div class="list" id="snippet-list"></div>
+</div>
+
+<div class="pane" id="pane-history">
+  <div class="list" id="history-list">
+    <div class="list-empty">No history yet. Type something!</div>
+  </div>
+  <button class="btn btn-sm btn-outline" id="history-clear">Clear History</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
