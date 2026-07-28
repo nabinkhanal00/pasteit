@@ -12,13 +12,29 @@ const snippetName = $('snippet-name');
 const snippetText = $('snippet-text');
 const snippetSave = $('snippet-save');
 const snippetCancel = $('snippet-cancel');
+const snippetNewBtn = $('snippet-new-btn');
+const snippetForm = $('snippet-form');
 const snippetList = $('snippet-list');
 const historyList = $('history-list');
 const historyClear = $('history-clear');
+const historySearch = $('history-search');
+const snippetSearch = $('snippet-search');
+const optionsHeader = $('options-header');
+const optionsBody = $('options-body');
+const optionsArrow = $('options-arrow');
+
+let historyData = [];
+let snippetsData = [];
 
 delaySlider.addEventListener('input', () => { delayValue.textContent = delaySlider.value + 'ms'; });
 lineByLine.addEventListener('change', () => { lineDelayRow.style.display = lineByLine.checked ? 'flex' : 'none'; });
 lineDelaySlider.addEventListener('input', () => { lineDelayValue.textContent = lineDelaySlider.value + 'ms'; });
+optionsHeader.addEventListener('click', () => {
+  const isOpen = optionsBody.style.display !== 'none';
+  optionsBody.style.display = isOpen ? 'none' : 'flex';
+  optionsArrow.classList.toggle('open', !isOpen);
+  lockHeight();
+});
 
 typeBtn.addEventListener('click', typeText);
 textInput.addEventListener('keydown', (e) => {
@@ -26,22 +42,60 @@ textInput.addEventListener('keydown', (e) => {
 });
 
 historyClear.addEventListener('click', () => {
-  chrome.storage.local.set({ history: [] }, () => renderHistory([]));
+  chrome.storage.local.set({ history: [] }, () => { historyData = []; renderHistory(historyData); });
 });
 
 snippetSave.addEventListener('click', saveSnippet);
 snippetCancel.addEventListener('click', cancelSnippetEdit);
+snippetNewBtn.addEventListener('click', () => { showSnippetForm(); });
+historySearch.addEventListener('input', () => renderHistory(historyData));
+snippetSearch.addEventListener('input', () => renderSnippets(snippetsData));
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    status('');
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
     tab.classList.add('active');
     $(`pane-${tab.dataset.tab}`).classList.add('active');
+    lockHeight();
   });
 });
 
 loadAll();
+lockHeight();
+
+function lockHeight() {
+  const typePane = document.getElementById('pane-type');
+  const panesEl = document.querySelector('.panes');
+  if (!typePane.classList.contains('active')) return;
+  panesEl.style.height = '';
+  panesEl.style.height = typePane.offsetHeight + 'px';
+}
+
+function relockHeight() {
+  const active = document.querySelector('.pane.active');
+  if (!active) return;
+  const panesEl = document.querySelector('.panes');
+  panesEl.style.height = '';
+  if (active.id === 'pane-type') {
+    panesEl.style.height = active.offsetHeight + 'px';
+  } else {
+    panesEl.style.height = Math.max(
+      document.getElementById('pane-type').offsetHeight,
+      active.offsetHeight
+    ) + 'px';
+  }
+}
+
+document.querySelectorAll('textarea').forEach(el => {
+  let prevH = el.offsetHeight;
+  const obs = new MutationObserver(() => {
+    const h = el.offsetHeight;
+    if (h !== prevH) { prevH = h; relockHeight(); }
+  });
+  obs.observe(el, { attributes: true, attributeFilter: ['style'] });
+});
 
 function status(msg) { statusEl.textContent = msg; }
 
@@ -80,29 +134,35 @@ async function typeText() {
 
 function addHistory(text) {
   chrome.storage.local.get('history', (data) => {
-    let history = data.history || [];
-    history = history.filter(e => e.text !== text);
-    history.unshift({ text, time: Date.now() });
-    if (history.length > 50) history.pop();
-    chrome.storage.local.set({ history, lastText: text });
-    renderHistory(history);
+    let h = data.history || [];
+    h = h.filter(e => e.text !== text);
+    h.unshift({ text, time: Date.now() });
+    if (h.length > 50) h.pop();
+    chrome.storage.local.set({ history: h, lastText: text });
+    historyData = h;
+    renderHistory(historyData);
   });
 }
 
 function loadAll() {
-  chrome.storage.local.get(['history', 'snippets'], (data) => {
-    renderHistory(data.history || []);
-    renderSnippets(data.snippets || []);
+  chrome.storage.local.get(['history', 'snippets', 'lastText'], (data) => {
+    historyData = data.history || [];
+    snippetsData = data.snippets || [];
+    renderHistory(historyData);
+    renderSnippets(snippetsData);
+    if (data.lastText) textInput.value = data.lastText;
   });
 }
 
-function renderHistory(history) {
-  if (!history.length) {
-    historyList.innerHTML = '<div class="list-empty">No history yet. Type something!</div>';
+function renderHistory(data) {
+  const q = historySearch.value.toLowerCase().trim();
+  const items = q ? data.filter(e => e.text.toLowerCase().includes(q)) : data;
+  if (!items.length) {
+    historyList.innerHTML = '<div class="list-empty">' + (q ? 'No matches.' : 'No history yet. Type something!') + '</div>';
     return;
   }
   historyList.innerHTML = '';
-  history.forEach((entry) => {
+  items.forEach((entry) => {
     const div = document.createElement('div');
     div.className = 'list-item';
     div.innerHTML = `<span class="preview">${escapeHtml(entry.text.replace(/\n/g, '↵ ').substring(0, 80))}</span><span class="time">${fmtTime(entry.time)}</span>`;
@@ -112,13 +172,17 @@ function renderHistory(history) {
   });
 }
 
-function renderSnippets(snippets) {
-  if (!snippets.length) {
-    snippetList.innerHTML = '<div class="list-empty">No snippets saved. Create one!</div>';
+function renderSnippets(data) {
+  const q = snippetSearch.value.toLowerCase().trim();
+  const items = q ? data.filter(s => s.name.toLowerCase().includes(q) || s.text.toLowerCase().includes(q)) : data;
+  if (!items.length) {
+    snippetList.innerHTML = '<div class="list-empty">' + (q ? 'No matches.' : 'No snippets saved. Create one!') + '</div>';
     return;
   }
   snippetList.innerHTML = '';
-  snippets.forEach((s, i) => {
+  // Find indices in original data for edit/delete
+  items.forEach((s) => {
+    const idx = data.indexOf(s);
     const div = document.createElement('div');
     div.className = 'list-item';
     div.innerHTML = `
@@ -138,13 +202,13 @@ function renderSnippets(snippets) {
       e.stopPropagation();
       snippetName.value = s.name;
       snippetText.value = s.text;
-      snippetSave.dataset.editIndex = i;
+      snippetSave.dataset.editIndex = idx;
       snippetSave.textContent = 'Update';
-      snippetCancel.style.display = 'block';
+      showSnippetForm();
     });
     div.querySelector('[data-action="delete"]').addEventListener('click', (e) => {
       e.stopPropagation();
-      deleteSnippet(i);
+      deleteSnippet(idx);
     });
     snippetList.appendChild(div);
   });
@@ -166,7 +230,8 @@ function saveSnippet() {
     }
 
     chrome.storage.local.set({ snippets }, () => {
-      renderSnippets(snippets);
+      snippetsData = snippets;
+      renderSnippets(snippetsData);
       resetSnippetForm();
       status('Snippet saved.');
     });
@@ -178,11 +243,19 @@ function deleteSnippet(index) {
     let snippets = data.snippets || [];
     snippets.splice(index, 1);
     chrome.storage.local.set({ snippets }, () => {
-      renderSnippets(snippets);
+      snippetsData = snippets;
+      renderSnippets(snippetsData);
       resetSnippetForm();
       status('Snippet deleted.');
     });
   });
+}
+
+function showSnippetForm() {
+  snippetForm.style.display = 'flex';
+  snippetNewBtn.style.display = 'none';
+  snippetName.focus();
+  lockHeight();
 }
 
 function cancelSnippetEdit() {
@@ -193,15 +266,19 @@ function resetSnippetForm() {
   snippetName.value = '';
   snippetText.value = '';
   delete snippetSave.dataset.editIndex;
-  snippetSave.textContent = 'Save Snippet';
-  snippetCancel.style.display = 'none';
+  snippetSave.textContent = 'Save';
+  snippetForm.style.display = 'none';
+  snippetNewBtn.style.display = '';
+  lockHeight();
 }
 
 function switchTab(name) {
+  status('');
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
   document.querySelector(`.tab[data-tab="${name}"]`).classList.add('active');
   $(`pane-${name}`).classList.add('active');
+  lockHeight();
 }
 
 function escapeHtml(s) {
