@@ -99,16 +99,36 @@ document.querySelectorAll('textarea').forEach(el => {
 
 function status(msg) { statusEl.textContent = msg; }
 
+const MAX_TEXT_LENGTH = 50000;
+
+async function ensureContentScript(tabId) {
+  try {
+    await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+  } catch {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files: ['content.js'],
+    });
+  }
+}
+
 async function typeText() {
   const text = textInput.value;
   if (!text) { status('Enter some text first.'); return; }
+
+  if (text.length > MAX_TEXT_LENGTH) {
+    status(`Text exceeds ${MAX_TEXT_LENGTH.toLocaleString()} character limit.`);
+    return;
+  }
 
   typeBtn.disabled = true;
   status('Typing...');
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) { status('No active tab found.'); return; }
+    if (!tab || !tab.id) { status('No active tab found.'); return; }
+
+    await ensureContentScript(tab.id);
 
     await chrome.tabs.sendMessage(tab.id, {
       action: 'type',
@@ -121,10 +141,11 @@ async function typeText() {
     addHistory(text);
     status(`✓ Sent ${text.length} chars`);
   } catch (err) {
-    if (err.message.includes('Could not establish connection')) {
+    if (err.message && err.message.includes('Could not establish connection')) {
       status('Reload the page and try again.');
     } else {
-      status('Error: ' + err.message);
+      status('Failed to send text. Try reloading the page.');
+      console.error('PasteIt typeText error:', err);
     }
   } finally {
     typeBtn.disabled = false;

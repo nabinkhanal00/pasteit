@@ -1,18 +1,28 @@
-const POST_MSG_SOURCE = '__PASTEIT_EXT__';
 let typing = false;
 let shiftHeld = false;
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.action === 'type' && !typing) {
-    window.postMessage({ source: POST_MSG_SOURCE, action: 'type', text: msg.text, delay: msg.delay || 15, lineByLine: msg.lineByLine || false, lineDelay: msg.lineDelay || 500 }, '*');
-    handleType(msg, true);
-  }
-});
+const MAX_TEXT_LENGTH = 50000;
 
-window.addEventListener('message', (event) => {
-  if (event.data && event.data.source === POST_MSG_SOURCE && event.data.action === 'type' && !typing) {
-    handleType(event.data, false);
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.action === 'type') {
+    if (typing) {
+      sendResponse({ success: false, error: 'Already typing' });
+      return true;
+    }
+    if (typeof msg.text !== 'string' || msg.text.length === 0) {
+      sendResponse({ success: false, error: 'No text provided' });
+      return true;
+    }
+    if (msg.text.length > MAX_TEXT_LENGTH) {
+      sendResponse({ success: false, error: 'Text exceeds maximum length' });
+      return true;
+    }
+    handleType(msg, true);
+    sendResponse({ success: true });
+  } else if (msg.action === 'ping') {
+    sendResponse({ pong: true });
   }
+  return true;
 });
 
 function handleType(msg, skipFocus) {
@@ -26,8 +36,7 @@ function handleType(msg, skipFocus) {
   const opts = { delay: msg.delay || 15, lineByLine: msg.lineByLine || false, lineDelay: msg.lineDelay || 500 };
   const text = msg.text;
   const promise = msg.lineByLine ? typeLines(element, text, opts) : typeChars(element, [...text], opts.delay);
-  promise.then(() => { releaseModifiers(element); typing = false; });
-  promise.catch(err => { releaseModifiers(element); typing = false; });
+  promise.finally(() => { releaseModifiers(element); typing = false; });
 }
 
 function findTarget() {
