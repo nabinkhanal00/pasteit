@@ -5,7 +5,6 @@
 	"description": "Paste text into VMware and other VM web consoles by emulating keyboard typing",
 	"permissions": [
 		"activeTab",
-		"scripting",
 		"storage"
 	],
 	"host_permissions": [

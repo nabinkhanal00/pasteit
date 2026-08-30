@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PasteIt - Privacy Policy</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #222; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin-top: 28px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+  .muted { color: #666; font-size: 14px; }
+  a { color: #0f3460; }
+  code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  ul { padding-left: 20px; }
+  .box { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 16px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<h1>PasteIt Privacy Policy</h1>
+<p class="muted">Effective Date: August 30, 2026 &middot; Extension: PasteIt v1.1.0 &middot; Developer: nabinkhanal00</p>
+
+<div class="box">
+<strong>Summary:</strong> PasteIt does not collect, transmit, sell, or share any user data. All data stays locally on your device using <code>chrome.storage.local</code>. We have no servers, no analytics, no tracking.
+</div>
+
+<h2>1. Overview</h2>
+<p>PasteIt is a single-purpose Chrome extension that emulates keyboard typing to paste text into VM web consoles (VMware vSphere/ESXi, Proxmox, noVNC, etc.) where native clipboard paste is blocked by the remote console.</p>
+
+<h2>2. Data Collection and Use</h2>
+<p><strong>We collect no user data.</strong> As defined by Chrome Web Store policy, "collection" means transmission off the device. PasteIt never transmits data off the device.</p>
+<ul>
+  <li><strong>Personally Identifiable Information:</strong> Not collected</li>
+  <li><strong>Health Information:</strong> Not collected</li>
+  <li><strong>Financial Information:</strong> Not collected</li>
+  <li><strong>Authentication Information:</strong> Not collected or transmitted. If you choose to type a password into a VM console, it may be saved in local history/snippets only if you use those features, and it never leaves your device. You can clear it anytime.</li>
+  <li><strong>Personal Communications:</strong> Not collected</li>
+  <li><strong>Location:</strong> Not collected</li>
+  <li><strong>Web History:</strong> Not collected. The extension does not track pages you visit.</li>
+  <li><strong>User Activity:</strong> Not collected. No click/mouse/keystroke logging beyond dispatching your explicitly provided text to the focused console.</li>
+  <li><strong>Website Content:</strong> Not collected. The content script only reads <code>document.activeElement</code> to find the console input target and dispatches synthetic keyboard events for text you explicitly submit via the popup or shortcut. No page content is stored or transmitted.</li>
+</ul>
+
+<h2>3. Local Storage Only</h2>
+<p>PasteIt uses <code>chrome.storage.local</code> solely on your device to provide core functionality:</p>
+<ul>
+  <li><code>lastText</code> - last typed text, for <code>Ctrl+Shift+V / Command+Shift+V</code> retype</li>
+  <li><code>history</code> - up to 50 recent entries, de-duplicated, you can clear via "Clear History"</li>
+  <li><code>snippets</code> - named snippets you save explicitly</li>
+</ul>
+<p>This data never leaves your browser, is not synced, not sent to any server, and is not accessible to the developer.</p>
+
+<h2>4. Permissions Justification</h2>
+<ul>
+  <li><strong>activeTab:</strong> To identify the active tab and send your text to its content script only when you click "Type Text" or press the shortcut.</li>
+  <li><strong>storage:</strong> To save history/snippets/lastText locally as described above.</li>
+  <li><strong>host_permissions &lt;all_urls&gt; + content_scripts &lt;all_urls&gt; (all_frames):</strong> VM consoles are self-hosted on arbitrary private IPs/domains (e.g., <code>192.168.x.x</code>, <code>10.x.x.x</code>, <code>vcenter.company.local</code>) that cannot be enumerated. The content script must run in any page/iframe to emulate <code>keydown/keypress/keyup/input</code> events for reliable typing. It only acts on explicit user action and only if the page has focus.</li>
+</ul>
+
+<h2>5. Remote Code</h2>
+<p>No remote code is used. All JavaScript (<code>background.js, content.js, popup.js</code>) is bundled in the extension package. No external scripts, no <code>eval()</code>, no remote Wasm, no code fetched at runtime.</p>
+
+<h2>6. Data Sharing</h2>
+<p>We do not sell, transfer, or share user data with third parties. We do not use data for purposes unrelated to the single purpose. We do not use data to determine creditworthiness or for lending purposes.</p>
+
+<h2>7. Data Retention and Control</h2>
+<p>Data is retained locally until you clear it: use "Clear History" in the History tab, delete individual snippets, or uninstall/clear extension storage. Uninstalling the extension removes all locally stored data.</p>
+
+<h2>8. Children's Privacy</h2>
+<p>PasteIt does not target children and does not knowingly collect data from children.</p>
+
+<h2>9. Changes</h2>
+<p>Any changes will be posted on this page with updated effective date and reflected in the Chrome Web Store listing.</p>
+
+<h2>10. Contact</h2>
+<p>GitHub: <a href="https://github.com/nabinkhanal00/pasteit">github.com/nabinkhanal00/pasteit</a><br>
+Issues: <a href="https://github.com/nabinkhanal00/pasteit/issues">github.com/nabinkhanal00/pasteit/issues</a></p>
+
+<p class="muted">If you believe this policy is inaccurate, please open a GitHub issue.</p>
+</body>
+</html>
